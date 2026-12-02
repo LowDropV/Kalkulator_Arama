@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calmula — калькулятор систем счисления</title>
+<style>
+:root {
+    --bg:#f7f5f0;
+    --card:#ffffff;
+    --text:#3a3a38;
+    --text-soft:#7a7a72;
+    --border:#e4dfd4;
+    --border-focus:#b8a888;
+    --accent:#8a7a5a;
+    --accent-soft:#f0ece2;
+    --btn:#5a6a5a;
+    --btn-hover:#4a5a4a;
+    --res-bg:#f8f6f1;
+    --err:#b85a4a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+    font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;
+    background:
+        radial-gradient(circle at 12% 18%, rgba(232,224,208,.7), transparent 50%),
+        radial-gradient(circle at 88% 82%, rgba(224,232,220,.6), transparent 50%),
+        var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+}
+.calc{
+    width:100%;
+    max-width:none;          /* на всю ширину */
+    background:var(--card);
+    border-radius:14px;
+    border:1px solid var(--border);
+    box-shadow:
+        0 1px 2px rgba(0,0,0,.03),
+        0 8px 28px rgba(0,0,0,.06);
+    overflow:hidden;
+}
+.calc-header{
+    padding:26px 36px 20px;
+    text-align:center;
+    border-bottom:1px solid var(--border);
+}
+.calc-header h1{
+    font-size:26px;font-weight:600;letter-spacing:.3px;color:var(--text);
+}
+.calc-header h1 .dot{color:var(--accent);}
+.calc-header .sub{
+    font-size:13px;color:var(--text-soft);margin-top:6px;font-weight:400;
+}
+.calc-body{padding:26px 36px 30px}
+
+/* Горизонтальная сетка: все поля в один ряд */
+.form-grid{
+    display:grid;
+    grid-template-columns: 2fr 1fr 0.7fr 2fr 1fr 1fr;
+    gap:16px;
+    align-items:end;
+    margin-bottom:20px;
+}
+.form-grid > .field{display:flex;flex-direction:column}
+label{
+    display:block;font-size:12px;font-weight:600;color:var(--text-soft);
+    margin-bottom:6px;letter-spacing:.2px;
+}
+input[type="text"], select{
+    width:100%;padding:12px 14px;
+    border:1px solid var(--border);border-radius:8px;
+    font-size:15px;outline:none;background:#fff;color:var(--text);
+    transition:border-color .2s,box-shadow .2s;
+    font-family:inherit;
+    height:46px;
+}
+input[type="text"]:focus, select:focus{
+    border-color:var(--border-focus);
+    box-shadow:0 0 0 3px rgba(184,168,136,.15);
+}
+input[type="text"]{
+    font-family:'SF Mono','Courier New',monospace;
+    font-size:16px;font-weight:500;letter-spacing:.3px;
+}
+.op-select{
+    text-align:center;font-size:20px;font-weight:600;color:var(--accent);
+    cursor:pointer;padding:0;
+}
+
+.actions{display:flex;gap:12px;margin-bottom:22px}
+.actions button{
+    flex:1;padding:14px;border:none;border-radius:8px;
+    font-size:16px;font-weight:600;cursor:pointer;
+    transition:background .2s,transform .1s;
+    font-family:inherit;letter-spacing:.2px;
+}
+.btn-calc{background:var(--btn);color:#fff}
+.btn-calc:hover{background:var(--btn-hover)}
+.btn-calc:active{transform:scale(.98)}
+.btn-clear{
+    background:var(--accent-soft);color:var(--text-soft);flex:0 0 160px;
+}
+.btn-clear:hover{background:#e8e2d6}
+
+.result{
+    padding:24px 28px;border-radius:10px;
+    background:var(--res-bg);border:1px solid var(--border);
+    font-size:14px;line-height:1.7;min-height:80px;
+}
+.result .label{
+    font-size:11px;color:var(--text-soft);text-transform:uppercase;
+    letter-spacing:1px;font-weight:600;margin-bottom:6px;
+}
+.result .big{
+    font-family:'SF Mono','Courier New',monospace;
+    font-size:34px;font-weight:600;color:var(--text);
+    word-break:break-all;margin-bottom:10px;
+}
+.result .err{color:var(--err);font-weight:600;font-size:16px}
+.result .small{
+    font-size:12px;color:var(--text-soft);margin-top:10px;line-height:1.6;
+    padding-top:10px;border-top:1px dashed var(--border);
+}
+
+.quick{
+    display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;
+}
+.quick button{
+    background:#fff;border:1px solid var(--border);
+    color:var(--text-soft);padding:7px 14px;border-radius:14px;
+    font-size:12px;cursor:pointer;transition:background .2s,border-color .2s;
+    font-family:inherit;font-weight:500;
+}
+.quick button:hover{background:var(--accent-soft);border-color:var(--border-focus)}
+
+.footer{
+    text-align:center;padding:14px 20px 18px;
+    font-size:11px;color:#b0aca2;letter-spacing:.3px;
+}
+
+/* Адаптив: на узких экранах — вертикально */
+@media (max-width:900px){
+    .form-grid{grid-template-columns:1fr 1fr}
+    .form-grid .field:first-child{grid-column:1 / -1}
+    .form-grid .field:nth-child(4){grid-column:1 / -1}
+    .result .big{font-size:26px}
+}
+@media (max-width:560px){
+    body{padding:14px}
+    .calc-header{padding:20px 18px 16px}
+    .calc-header h1{font-size:21px}
+    .calc-body{padding:18px}
+    .form-grid{grid-template-columns:1fr;gap:12px}
+    .form-grid .field{grid-column:1 / -1}
+    .actions{flex-direction:column}
+    .btn-clear{flex:1}
+    .result .big{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="calc">
+    <div class="calc-header">
+        <h1>Calmula<span class="dot">.</span></h1>
+        <div class="sub">калькулятор систем счисления</div>
+    </div>
+    <div class="calc-body">
+
+        <!-- Всё в один горизонтальный ряд -->
+        <div class="form-grid">
+            <div class="field">
+                <label>Число 1</label>
+                <input type="text" id="num1" placeholder="1010" value="1010">
+            </div>
+            <div class="field">
+                <label>Система</label>
+                <select id="base1">
+                    <option value="2">2 — bin</option>
+                    <option value="8">8 — oct</option>
+                    <option value="10" selected>10 — dec</option>
+                    <option value="16">16 — hex</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Операция</label>
+                <select id="op" class="op-select">
+                    <option value="+">+</option>
+                    <option value="-">−</option>
+                    <option value="*">×</option>
+                    <option value="/">÷</option>
+                    <option value="^">^</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Число 2</label>
+                <input type="text" id="num2" placeholder="10" value="10">
+            </div>
+            <div class="field">
+                <label>Система</label>
+                <select id="base2">
+                    <option value="2">2 — bin</option>
+                    <option value="8">8 — oct</option>
+                    <option value="10" selected>10 — dec</option>
+                    <option value="16">16 — hex</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Результат в</label>
+                <select id="baseRes">
+                    <option value="2">2 — bin</option>
+                    <option value="8">8 — oct</option>
+                    <option value="10" selected>10 — dec</option>
+                    <option value="16">16 — hex</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn-calc" id="calcBtn">Вычислить</button>
+            <button class="btn-clear" id="clearBtn">Сброс</button>
+        </div>
+
+        <div class="result" id="result">
+            <div class="label">Результат</div>
+            <div class="big">—</div>
+        </div>
+
+        <div class="quick">
+            <button data-set="1010,2,10,10">1010₂ + 10₁₀</button>
+            <button data-set="FF,16,2,16">FF₁₆ × 2₁₆</button>
+            <button data-set="1111,2,2,10">1111₂ ÷ 10₂</button>
+            <button data-set="100,10,10,2">100₁₀ ^ 2₁₀</button>
+        </div>
+    </div>
+    <div class="footer">Calmula · системы счисления · + − × ÷ ^</div>
+</div>
+
+<script>
+const Calc = {
+    digits: '0123456789ABCDEF',
+    isValid(numStr, base) {
+        if (!numStr) return false;
+        const clean = numStr.replace(/^0[xX]/, '').replace(/\s+/g, '').toUpperCase();
+        if (clean.length === 0) return false;
+        const allowed = this.digits.slice(0, base);
+        for (const ch of clean) if (!allowed.includes(ch)) return false;
+        return true;
+    },
+    toDecimal(numStr, base) {
+        const clean = numStr.replace(/^0[xX]/, '').replace(/\s+/g, '').toUpperCase();
+        let result = 0n; const b = BigInt(base);
+        for (const ch of clean) {
+            const d = this.digits.indexOf(ch);
+            if (d < 0 || d >= base) return null;
+            result = result * b + BigInt(d);
+        }
+        return result;
+    },
+    fromDecimal(n, base) {
+        if (n === 0n) return '0';
+        const b = BigInt(base); let neg = n < 0n;
+        if (neg) n = -n;
+        let res = '';
+        while (n > 0n) { res = this.digits[Number(n % b)] + res; n = n / b; }
+        return (neg ? '-' : '') + res;
+    },
+    applyOp(a, b, op) {
+        switch (op) {
+            case '+': return a + b;
+            case '-': return a - b;
+            case '*': return a * b;
+            case '/': return b === 0n ? null : a / b;
+            case '^': return (b < 0n || b > 10000n) ? null : a ** b;
+            default: return null;
+        }
+    },
+    calculate(num1Str, base1, num2Str, base2, op, baseRes) {
+        num1Str = num1Str.trim(); num2Str = num2Str.trim();
+        base1 = parseInt(base1); base2 = parseInt(base2); baseRes = parseInt(baseRes);
+        if (!this.isValid(num1Str, base1)) return { error: 'Число 1 «' + num1Str + '» не корректно для системы ' + base1 + '.' };
+        if (!this.isValid(num2Str, base2)) return { error: 'Число 2 «' + num2Str + '» не корректно для системы ' + base2 + '.' };
+        const a = this.toDecimal(num1Str, base1);
+        const b = this.toDecimal(num2Str, base2);
+        if (a === null || b === null) return { error: 'Не удалось разобрать числа.' };
+        if (op === '/' && b === 0n) return { error: 'Деление на ноль.' };
+        if (op === '^' && b < 0n) return { error: 'Отрицательная степень не поддерживается.' };
+        if (op === '^' && b > 10000n) return { error: 'Слишком большая степень (макс. 10000).' };
+        const res = this.applyOp(a, b, op);
+        if (res === null) return { error: 'Ошибка операции.' };
+        return {
+            result: this.fromDecimal(res, baseRes),
+            baseRes: baseRes,
+            decA: a.toString(), decB: b.toString(), decRes: res.toString()
+        };
+    }
+};
+
+(function(){
+    const num1 = document.getElementById('num1');
+    const num2 = document.getElementById('num2');
+    const base1 = document.getElementById('base1');
+    const base2 = document.getElementById('base2');
+    const baseRes = document.getElementById('baseRes');
+    const op = document.getElementById('op');
+    const resultEl = document.getElementById('result');
+    const calcBtn = document.getElementById('calcBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    function showResult(data) {
+        if (data.error) {
+            resultEl.innerHTML = '<div class="label">Ошибка</div><div class="err">' + data.error + '</div>';
+            return;
+        }
+        resultEl.innerHTML =
+            '<div class="label">Результат в системе ' + data.baseRes + '</div>' +
+            '<div class="big">' + data.result + '</div>' +
+            '<div class="small">' +
+                'Число 1 (dec): ' + data.decA + ' &nbsp;·&nbsp; ' +
+                'Число 2 (dec): ' + data.decB + ' &nbsp;·&nbsp; ' +
+                'Результат (dec): ' + data.decRes +
+            '</div>';
+    }
+
+    function doCalc() {
+        showResult(Calc.calculate(num1.value, base1.value, num2.value, base2.value, op.value, baseRes.value));
+    }
+
+    calcBtn.addEventListener('click', doCalc);
+    [num1, num2].forEach(inp => inp.addEventListener('keypress', e => { if (e.key === 'Enter') doCalc(); }));
+
+    clearBtn.addEventListener('click', () => {
+        num1.value = ''; num2.value = '';
+        base1.value = '10'; base2.value = '10'; baseRes.value = '10'; op.value = '+';
+        resultEl.innerHTML = '<div class="label">Результат</div><div class="big">—</div>';
+        num1.focus();
+    });
+
+    document.querySelectorAll('.quick button').forEach(b => {
+        b.addEventListener('click', () => {
+            const [n1, b1, n2, br] = b.dataset.set.split(',');
+            num1.value = n1; base1.value = b1;
+            num2.value = n2; base2.value = b1;
+            baseRes.value = br;
+            op.value = b.textContent.includes('+') ? '+' :
+                       b.textContent.includes('×') ? '*' :
+                       b.textContent.includes('÷') ? '/' : '^';
+            doCalc();
+        });
+    });
+
+    [base1, base2, baseRes, op].forEach(el => {
+        el.addEventListener('change', () => {
+            if (num1.value.trim() && num2.value.trim()) doCalc();
+        });
+    });
+})();
+</script>
+</body>
+</html>
